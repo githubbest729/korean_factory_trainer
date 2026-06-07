@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>한국어 공장 훈련 — Korean Factory Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#0B7A5E;--teal-light:#E0F5EF;--teal-mid:#5DCAA5;
+  --amber:#B56B0F;--amber-light:#FEF3E2;
+  --red:#C0392B;--red-light:#FDEDEC;
+  --blue:#1A5F99;--blue-light:#EAF2FB;
+  --gray:#444;--gray-light:#F6F5F3;--gray-mid:#888;
+  --border:#E2E0DA;
+  --text:#1A1A1A;--text2:#555;--text3:#999;
+  --white:#FFFFFF;
+  --radius:10px;--radius-lg:16px;
+}
+body{font-family:'Noto Sans KR',sans-serif;background:#F9F8F6;color:var(--text);font-size:15px;line-height:1.6}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+
+/* LAYOUT */
+.app-shell{display:flex;min-height:100vh}
+.sidebar{width:220px;background:#1A1A1A;color:#fff;flex-shrink:0;display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100vh;overflow-y:auto}
+.sidebar-logo{padding:24px 20px 16px;border-bottom:1px solid #333}
+.sidebar-logo h1{font-size:17px;font-weight:700;color:#fff;letter-spacing:.5px}
+.sidebar-logo p{font-size:11px;color:#888;margin-top:2px}
+.sidebar-nav{padding:12px 0;flex:1}
+.nav-group{margin-bottom:8px}
+.nav-group-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:#555;padding:8px 20px 4px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:#aaa;font-size:13px;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{color:#fff;background:#282828}
+.nav-item.active{color:#5DCAA5;border-left-color:#5DCAA5;background:#1E2A26}
+.nav-item .icon{font-size:16px;width:18px}
+.sidebar-xp{padding:16px 20px;border-top:1px solid #333}
+.xp-label{font-size:11px;color:#777;margin-bottom:6px}
+.xp-bar{height:5px;background:#333;border-radius:99px;overflow:hidden}
+.xp-fill{height:100%;background:linear-gradient(90deg,#5DCAA5,#0B7A5E);border-radius:99px;transition:width .5s ease}
+.xp-info{display:flex;justify-content:space-between;font-size:11px;color:#666;margin-top:4px}
+
+.main{margin-left:220px;flex:1;min-height:100vh}
+.topbar{background:#fff;border-bottom:1px solid var(--border);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.topbar h2{font-size:17px;font-weight:500}
+.topbar-right{display:flex;gap:12px;align-items:center}
+.streak-badge{background:var(--amber-light);color:var(--amber);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:500}
+.level-badge{background:var(--teal-light);color:var(--teal);padding:4px 12px;border-radius:99px;font-size:12px;font-weight:500}
+
+.page{display:none;padding:28px 32px;max-width:900px}
+.page.active{display:block}
+
+/* CARDS */
+.card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:16px}
+.card-title{font-size:15px;font-weight:500;margin-bottom:12px;color:var(--text)}
+.card-sub{font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6}
+
+/* GRID */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+
+/* STAT CARDS */
+.stat{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px;text-align:center}
+.stat .val{font-size:28px;font-weight:700;color:var(--text)}
+.stat .lbl{font-size:12px;color:var(--text3);margin-top:2px}
+
+/* LESSON CARDS */
+.lesson-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:16px;cursor:pointer;transition:border-color .2s,transform .15s}
+.lesson-card:hover{border-color:var(--teal-mid);transform:translateY(-1px)}
+.lesson-card.locked{opacity:.45;cursor:not-allowed;transform:none!important}
+.lesson-card .level-tag{display:inline-block;font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;margin-bottom:8px;letter-spacing:.5px}
+.tag-a1{background:#E1F5EE;color:#0B7A5E}
+.tag-a2{background:#FEF3E2;color:#B56B0F}
+.tag-b1{background:#EAF2FB;color:#1A5F99}
+.lesson-card h3{font-size:14px;font-weight:500;margin-bottom:3px}
+.lesson-card p{font-size:12px;color:var(--text3)}
+.lesson-card .progress-dot{display:flex;gap:4px;margin-top:10px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--border)}
+.dot.done{background:var(--teal-mid)}
+
+/* VOCAB TABLE */
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11px;font-weight:600;color:var(--text3);padding:8px 10px;border-bottom:1px solid var(--border);letter-spacing:.5px}
+td{padding:10px 10px;border-bottom:1px solid #F0EEE9;color:var(--text)}
+tr:last-child td{border-bottom:none}
+.hangul{font-size:18px;font-weight:400}
+.roman{color:var(--text3);font-size:13px}
+
+/* QUIZ */
+.quiz-wrap{max-width:560px;margin:0 auto}
+.quiz-word{text-align:center;font-size:48px;padding:2rem 0 .5rem;letter-spacing:3px;font-weight:300}
+.quiz-rom{text-align:center;font-size:16px;color:var(--text3);margin-bottom:8px}
+.quiz-hint{text-align:center;font-size:13px;color:var(--text3);margin-bottom:1.5rem;background:var(--gray-light);border-radius:8px;padding:6px 14px;display:inline-block;position:relative;left:50%;transform:translateX(-50%)}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice-btn{padding:12px 16px;font-size:14px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;text-align:left;color:var(--text);transition:all .15s;font-family:'Noto Sans KR',sans-serif}
+.choice-btn:hover:not(:disabled){border-color:var(--teal-mid);background:var(--teal-light)}
+.choice-btn.correct{background:#E0F5EF;border-color:var(--teal);color:var(--teal)!important}
+.choice-btn.wrong{background:var(--red-light);border-color:var(--red);color:var(--red)!important}
+.quiz-feedback{text-align:center;padding:12px 20px;border-radius:var(--radius);margin-top:14px;font-size:14px;font-weight:500;display:none}
+.fb-good{background:var(--teal-light);color:var(--teal)}
+.fb-bad{background:var(--red-light);color:var(--red)}
+.quiz-type-btns{display:flex;gap:8px;margin-bottom:1.5rem;flex-wrap:wrap}
+.qtype-btn{padding:6px 14px;font-size:13px;border:1px solid var(--border);background:#fff;border-radius:99px;cursor:pointer;color:var(--text2)}
+.qtype-btn.active{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+/* HANGEUL */
+.hangeul-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.hangeul-cell{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:12px 8px;text-align:center;cursor:pointer;transition:all .15s}
+.hangeul-cell:hover{border-color:var(--teal-mid);background:var(--teal-light)}
+.hangeul-cell .big{font-size:28px;font-weight:300;color:var(--text)}
+.hangeul-cell .small{font-size:11px;color:var(--text3);margin-top:2px}
+.hangeul-cell .eng{font-size:11px;color:var(--teal);font-weight:500}
+
+/* ROLEPLAY */
+.scenario-select{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.scenario-btn{padding:14px 16px;background:#fff;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;text-align:left;transition:all .15s}
+.scenario-btn:hover{border-color:var(--teal-mid)}
+.scenario-btn.active{border-color:var(--teal);background:var(--teal-light)}
+.scenario-btn h4{font-size:13px;font-weight:500}
+.scenario-btn p{font-size:11px;color:var(--text3);margin-top:2px}
+.chat-log{background:var(--gray-light);border-radius:var(--radius-lg);padding:16px;height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.chat-msg{max-width:85%;padding:10px 14px;border-radius:var(--radius-lg);font-size:14px;line-height:1.6}
+.chat-msg.ai{background:#fff;border:1px solid var(--border);align-self:flex-start;border-radius:4px var(--radius-lg) var(--radius-lg) var(--radius-lg)}
+.chat-msg.user{background:var(--teal);color:#fff;align-self:flex-end;border-radius:var(--radius-lg) 4px var(--radius-lg) var(--radius-lg)}
+.chat-msg.system{background:var(--amber-light);color:var(--amber);align-self:center;font-size:12px;padding:6px 14px;border-radius:99px}
+.chat-input-row{display:flex;gap:8px}
+.chat-input-row input{flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:var(--radius);font-size:14px;font-family:'Noto Sans KR',sans-serif;background:#fff;color:var(--text)}
+.chat-input-row input:focus{outline:none;border-color:var(--teal-mid)}
+.send-btn{padding:10px 20px;background:var(--teal);color:#fff;border:none;border-radius:var(--radius);cursor:pointer;font-size:14px;white-space:nowrap;font-family:'Noto Sans KR',sans-serif}
+.send-btn:hover{background:#085041}
+.hint-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.hint-chip{background:#fff;border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:12px;cursor:pointer;color:var(--text2);transition:all .15s}
+.hint-chip:hover{border-color:var(--teal-mid);color:var(--teal)}
+
+/* CULTURE */
+.culture-item{display:flex;gap:16px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)}
+.culture-item:last-child{border-bottom:none}
+.culture-icon{font-size:28px;flex-shrink:0;width:48px;text-align:center}
+.culture-text h4{font-size:14px;font-weight:500;margin-bottom:4px}
+.culture-text p{font-size:13px;color:var(--text2);line-height:1.7}
+
+/* GRAMMAR */
+.grammar-tab-btns{display:flex;gap:0;margin-bottom:20px;border-bottom:1px solid var(--border)}
+.gtab{padding:9px 18px;background:none;border:none;font-size:14px;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:'Noto Sans KR',sans-serif}
+.gtab.active{color:var(--teal);border-bottom-color:var(--teal);font-weight:500}
+.grammar-section{display:none}
+.grammar-section.active{display:block}
+.pattern-box{background:var(--gray-light);border-radius:var(--radius);padding:14px 18px;margin-bottom:10px;border-left:3px solid var(--teal-mid)}
+.pattern-box .formula{font-size:16px;font-weight:500;color:var(--text);margin-bottom:6px}
+.pattern-box .example{font-size:15px;color:var(--teal);margin-bottom:4px}
+.pattern-box .meaning{font-size:13px;color:var(--text3)}
+
+/* SURVIVAL */
+.phrase-category{margin-bottom:20px}
+.phrase-category h3{font-size:14px;font-weight:600;color:var(--text);margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.phrase-row{display:flex;align-items:flex-start;gap:12px;padding:8px 0;border-bottom:1px solid #F5F4F0}
+.phrase-row:last-child{border-bottom:none}
+.phrase-kr{min-width:180px;font-size:16px;color:var(--text)}
+.phrase-rom{min-width:160px;font-size:13px;color:var(--text3)}
+.phrase-en{font-size:13px;color:var(--text2);flex:1}
+.play-btn{background:none;border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:11px;cursor:pointer;color:var(--text3)}
+.play-btn:hover{border-color:var(--teal-mid);color:var(--teal)}
+
+/* LISTENING */
+.listen-card{background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 24px;margin-bottom:12px}
+.audio-script{background:var(--gray-light);border-radius:var(--radius);padding:14px;font-size:15px;line-height:2;margin:10px 0}
+.audio-script .hidden-word{background:var(--text);color:transparent;border-radius:4px;cursor:pointer;transition:all .2s;padding:0 4px}
+.audio-script .hidden-word.revealed{background:var(--teal-light);color:var(--teal)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:var(--radius);font-size:14px;cursor:pointer;border:1px solid transparent;font-family:'Noto Sans KR',sans-serif;transition:all .15s}
+.btn-primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn-primary:hover{background:#085041}
+.btn-outline{background:#fff;color:var(--text);border-color:var(--border)}
+.btn-outline:hover{border-color:var(--teal-mid)}
+.btn-sm{padding:6px 14px;font-size:13px}
+
+/* PROGRESS RING */
+.ring-wrap{position:relative;width:80px;height:80px}
+.ring-wrap svg{transform:rotate(-90deg)}
+.ring-wrap .ring-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.ring-wrap .ring-val{font-size:18px;font-weight:600;color:var(--text)}
+.ring-wrap .ring-lbl{font-size:10px;color:var(--text3)}
+
+/* MISC */
+.tip-box{background:var(--amber-light);border:1px solid #F5D47A;border-radius:var(--radius);padding:12px 16px;font-size:13px;color:#7A4C00;margin-bottom:14px;display:flex;gap:10px;align-items:flex-start}
+.tip-box .icon{font-size:18px;flex-shrink:0}
+.success-banner{background:var(--teal-light);border:1px solid var(--teal-mid);border-radius:var(--radius);padding:12px 16px;font-size:13px;color:var(--teal);margin-bottom:14px;display:flex;gap:10px}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-header h2{font-size:18px;font-weight:500}
+.badge-pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600}
+.loading-dots::after{content:'.';animation:dots 1.2s steps(3,end) infinite}
+@keyframes dots{0%,20%{content:'.'}40%{content:'..'}60%,100%{content:'...'}}
+</style>
+</head>
+<body>
+<h2 class="sr-only">Complete Korean Language Trainer for Factory Workers — A1 to B1</h2>
+
+<div class="app-shell">
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h1>🇰🇷 공장 한국어</h1>
+    <p>Factory Korean · B1 Track</p>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-group">
+      <div class="nav-group-label">Start Here</div>
+      <div class="nav-item active" onclick="goto('dashboard')"><span class="icon">🏠</span>Dashboard</div>
+      <div class="nav-item" onclick="goto('hangeul')"><span class="icon">가</span>Learn Hangeul</div>
+      <div class="nav-item" onclick="goto('survival')"><span class="icon">🆘</span>Survival Phrases</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Core Skills</div>
+      <div class="nav-item" onclick="goto('lessons')"><span class="icon">📖</span>Lessons</div>
+      <div class="nav-item" onclick="goto('vocab')"><span class="icon">📝</span>Vocabulary</div>
+      <div class="nav-item" onclick="goto('grammar')"><span class="icon">⚙️</span>Grammar</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Practice</div>
+      <div class="nav-item" onclick="goto('quiz')"><span class="icon">🧠</span>Quiz</div>
+      <div class="nav-item" onclick="goto('roleplay')"><span class="icon">🎭</span>Roleplay</div>
+      <div class="nav-item" onclick="goto('listening')"><span class="icon">👂</span>Listening</div>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Work Life</div>
+      <div class="nav-item" onclick="goto('culture')"><span class="icon">🎎</span>Culture & Etiquette</div>
+      <div class="nav-item" onclick="goto('tutor')"><span class="icon">🤖</span>AI Tutor</div>
+      <div class="nav-item" onclick="goto('progress')"><span class="icon">📊</span>My Progress</div>
+    </div>
+  </div>
+  <div class="sidebar-xp">
+    <div class="xp-label">XP Progress</div>
+    <div class="xp-bar"><div class="xp-fill" id="sb-xp" style="width:18%"></div></div>
+    <div class="xp-info"><span id="sb-lvl">A1</span><span id="sb-xpval">180 / 1000 XP</span></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+<div class="topbar">
+  <h2 id="page-title">Dashboard</h2>
+  <div class="topbar-right">
+    <span class="streak-badge" id="streak-show">🔥 3 day streak</span>
+    <span class="level-badge" id="level-show">Level A1</span>
+  </div>
+</div>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="page active" id="pg-dashboard">
+  <div class="grid3" style="margin-bottom:20px">
+    <div class="stat"><div class="val" id="s-xp">180</div><div class="lbl">Total XP</div></div>
+    <div class="stat"><div class="val" id="s-words">42</div><div class="lbl">Words Learned</div></div>
+    <div class="stat"><div class="val" id="s-streak">3</div><div class="lbl">Day Streak 🔥</div></div>
+  </div>
+
+  <div class="tip-box"><span class="icon">💡</span><div>Welcome! Start with <strong>Learn Hangeul</strong> to read Korean letters, then go to <strong>Survival Phrases</strong> for your first day on the job. Use the <strong>AI Tutor</strong> anytime.</div></div>
+
+  <div class="card">
+    <div class="card-title">Your B1 Roadmap</div>
+    <div id="roadmap-bars"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">📅 Today's Goal</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Complete 1 lesson + 10 quiz questions to stay on track for B1 in 6 months.</p>
+      <button class="btn btn-primary btn-sm" onclick="goto('lessons')">Start Lesson →</button>
+    </div>
+    <div class="card">
+      <div class="card-title">🆘 Urgent Phrases</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="font-size:14px">도와주세요 <span style="font-size:12px;color:var(--text3)">— Help me!</span></div>
+        <div style="font-size:14px">위험해요! <span style="font-size:12px;color:var(--text3)">— It's dangerous!</span></div>
+        <div style="font-size:14px">모르겠어요 <span style="font-size:12px;color:var(--text3)">— I don't understand</span></div>
+        <div style="font-size:14px">고장났어요 <span style="font-size:12px;color:var(--text3)">— It's broken</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== HANGEUL ===== -->
+<div class="page" id="pg-hangeul">
+  <div class="section-header"><h2>Learn Hangeul (한글)</h2></div>
+  <div class="tip-box"><span class="icon">📌</span><div>Korean alphabet has <strong>14 consonants</strong> and <strong>10 vowels</strong>. It can be learned in 1–2 days! Click any character to see pronunciation details.</div></div>
+
+  <div class="card">
+    <div class="card-title">Basic Vowels (모음)</div>
+    <div class="hangeul-grid" id="vowel-grid"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Basic Consonants (자음)</div>
+    <div class="hangeul-grid" id="consonant-grid"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">How syllables work</div>
+    <div style="display:flex;gap:32px;flex-wrap:wrap">
+      <div style="text-align:center">
+        <div style="font-size:48px;font-weight:300">한</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">ㅎ + ㅏ + ㄴ = han</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:48px;font-weight:300">국</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">ㄱ + ㅜ + ㄱ = guk</div>
+      </div>
+      <div style="text-align:center">
+        <div style="font-size:48px;font-weight:300">어</div>
+        <div style="font-size:12px;color:var(--text3);margin-top:4px">ㅇ + ㅓ = eo</div>
+      </div>
+      <div style="flex:1;min-width:200px">
+        <p style="font-size:13px;color:var(--text2);line-height:1.8">Each Korean syllable block = Initial consonant + Vowel (+ optional final consonant). Read top-to-bottom, left-to-right within each block.</p>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">🏭 Must-read factory signs</div>
+    <div class="grid2">
+      <div style="display:flex;flex-direction:column;gap:8px" id="factory-signs"></div>
+      <div style="display:flex;flex-direction:column;gap:8px" id="factory-signs2"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== SURVIVAL ===== -->
+<div class="page" id="pg-survival">
+  <div class="section-header"><h2>Survival Phrases</h2></div>
+  <div class="tip-box"><span class="icon">🚨</span><div>Memorize these before your first day. These phrases will handle 80% of your daily workplace communication.</div></div>
+  <div id="survival-content"></div>
+</div>
+
+<!-- ===== LESSONS ===== -->
+<div class="page" id="pg-lessons">
+  <div class="section-header"><h2>Lessons</h2></div>
+  <div class="grid2" id="lesson-grid"></div>
+  <div id="active-lesson" style="margin-top:20px"></div>
+</div>
+
+<!-- ===== VOCAB ===== -->
+<div class="page" id="pg-vocab">
+  <div class="section-header">
+    <h2>Vocabulary Bank</h2>
+    <div style="display:flex;gap:8px">
+      <select id="vf-level" onchange="filterV()" style="padding:7px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;background:#fff">
+        <option value="">All Levels</option><option>A1</option><option>A2</option><option>B1</option>
+      </select>
+      <select id="vf-topic" onchange="filterV()" style="padding:7px 12px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;background:#fff">
+        <option value="">All Topics</option>
+        <option>greetings</option><option>numbers</option><option>factory</option><option>safety</option><option>daily</option><option>instructions</option><option>reporting</option><option>hr</option>
+      </select>
+    </div>
+  </div>
+  <div class="card" style="padding:0;overflow:hidden">
+    <table><thead><tr><th>Korean</th><th>Romanized</th><th>English</th><th>Level</th><th>Topic</th></tr></thead>
+    <tbody id="vocab-tbody"></tbody></table>
+  </div>
+</div>
+
+<!-- ===== GRAMMAR ===== -->
+<div class="page" id="pg-grammar">
+  <div class="section-header"><h2>Grammar for Work</h2></div>
+  <div class="grammar-tab-btns">
+    <button class="gtab active" onclick="gTab(0)">Politeness</button>
+    <button class="gtab" onclick="gTab(1)">Commands</button>
+    <button class="gtab" onclick="gTab(2)">Questions</button>
+    <button class="gtab" onclick="gTab(3)">Negation</button>
+    <button class="gtab" onclick="gTab(4)">Time</button>
+    <button class="gtab" onclick="gTab(5)">Particles</button>
+  </div>
+  <div id="grammar-content"></div>
+</div>
+
+<!-- ===== QUIZ ===== -->
+<div class="page" id="pg-quiz">
+  <div class="quiz-wrap">
+    <div class="quiz-type-btns">
+      <button class="qtype-btn active" onclick="setQtype('ko-en',this)">Korean → English</button>
+      <button class="qtype-btn" onclick="setQtype('en-ko',this)">English → Korean</button>
+      <button class="qtype-btn" onclick="setQtype('fill',this)">Fill in Blank</button>
+      <button class="qtype-btn" onclick="setQtype('listen',this)">Romanized → Korean</button>
+    </div>
+    <div id="quiz-zone"></div>
+  </div>
+</div>
+
+<!-- ===== ROLEPLAY ===== -->
+<div class="page" id="pg-roleplay">
+  <div class="section-header"><h2>Work Roleplay Simulator</h2></div>
+  <div class="tip-box"><span class="icon">🎭</span><div>Practice real factory conversations with AI. Type in English or Korean — the AI tutor plays your Korean supervisor, coworker, or HR officer.</div></div>
+  <div class="scenario-select" id="scenario-btns"></div>
+  <div id="roleplay-arena" style="display:none">
+    <div class="card-title" id="scenario-title" style="margin-bottom:10px"></div>
+    <div class="hint-chips" id="hint-chips"></div>
+    <div class="chat-log" id="rp-log"></div>
+    <div class="chat-input-row">
+      <input id="rp-input" placeholder="Type your response (Korean or English)..." onkeydown="if(event.key==='Enter')sendRP()">
+      <button class="send-btn" onclick="sendRP()">Send</button>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:8px">
+      <button class="btn btn-outline btn-sm" onclick="resetRP()">↺ New scenario</button>
+      <button class="btn btn-outline btn-sm" onclick="rpHint()">💡 Show hint</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== LISTENING ===== -->
+<div class="page" id="pg-listening">
+  <div class="section-header"><h2>Listening & Reading</h2></div>
+  <div class="tip-box"><span class="icon">👂</span><div>Read the Korean sentences below. Click the blurred words to reveal them. Use browser TTS to hear the pronunciation.</div></div>
+  <div id="listening-content"></div>
+</div>
+
+<!-- ===== CULTURE ===== -->
+<div class="page" id="pg-culture">
+  <div class="section-header"><h2>Culture & Workplace Etiquette</h2></div>
+  <div class="card">
+    <div class="card-title">🇰🇷 Essential Korean Workplace Culture</div>
+    <div id="culture-list"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">⚠️ Common Mistakes Foreigners Make</div>
+    <div id="mistakes-list"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">🏭 Factory-Specific Norms</div>
+    <div id="factory-culture"></div>
+  </div>
+</div>
+
+<!-- ===== AI TUTOR ===== -->
+<div class="page" id="pg-tutor">
+  <div class="section-header"><h2>AI Korean Tutor</h2></div>
+  <div class="hint-chips" id="tutor-quick"></div>
+  <div class="chat-log" id="tutor-log">
+    <div class="chat-msg ai">안녕하세요! 👋 I'm your personal Korean tutor for factory work in Korea.<br><br>I can help you with:<br>• Vocabulary & pronunciation<br>• Grammar patterns<br>• Factory phrases & situations<br>• Understanding your supervisor<br>• Cultural tips<br><br>What would you like to learn today?</div>
+  </div>
+  <div class="chat-input-row">
+    <input id="tutor-input" placeholder="Ask anything about Korean for factory work..." onkeydown="if(event.key==='Enter')sendTutor()">
+    <button class="send-btn" onclick="sendTutor()">Send</button>
+  </div>
+</div>
+
+<!-- ===== PROGRESS ===== -->
+<div class="page" id="pg-progress">
+  <div class="section-header"><h2>My Progress</h2></div>
+  <div class="grid3" style="margin-bottom:20px">
+    <div class="stat"><div class="val" id="p-xp">180</div><div class="lbl">XP Earned</div></div>
+    <div class="stat"><div class="val" id="p-streak">3</div><div class="lbl">Day Streak</div></div>
+    <div class="stat"><div class="val" id="p-quizzes">12</div><div class="lbl">Quizzes Done</div></div>
+  </div>
+  <div class="card" id="progress-detail"></div>
+  <div class="card">
+    <div class="card-title">📋 B1 Factory Worker Checklist</div>
+    <div id="checklist"></div>
+  </div>
+</div>
+
+</div><!-- end main -->
+</div><!-- end app-shell -->
+
+<script>
+// ======================== DATA ========================
+const VOCAB=[
+  {k:"안녕하세요",r:"annyeonghaseyo",e:"Hello (polite)",l:"A1",t:"greetings"},
+  {k:"안녕히 가세요",r:"annyeonghi gaseyo",e:"Goodbye (to person leaving)",l:"A1",t:"greetings"},
+  {k:"안녕히 계세요",r:"annyeonghi gyeseyo",e:"Goodbye (you stay, they go)",l:"A2",t:"greetings"},
+  {k:"감사합니다",r:"gamsahamnida",e:"Thank you (formal)",l:"A1",t:"greetings"},
+  {k:"죄송합니다",r:"joesonghamnida",e:"I'm very sorry (formal)",l:"A1",t:"greetings"},
+  {k:"괜찮아요",r:"gwaenchanayo",e:"It's okay / I'm fine",l:"A1",t:"greetings"},
+  {k:"네",r:"ne",e:"Yes",l:"A1",t:"greetings"},
+  {k:"아니요",r:"aniyo",e:"No",l:"A1",t:"greetings"},
+  {k:"잠깐만요",r:"jamkkanmanyo",e:"Just a moment please",l:"A2",t:"greetings"},
+  {k:"처음 뵙겠습니다",r:"cheoeum boepgesseumnida",e:"Nice to meet you (first time, formal)",l:"A2",t:"greetings"},
+  // Numbers
+  {k:"하나",r:"hana",e:"One (Korean counter)",l:"A1",t:"numbers"},
+  {k:"둘",r:"dul",e:"Two (Korean counter)",l:"A1",t:"numbers"},
+  {k:"셋",r:"set",e:"Three (Korean counter)",l:"A1",t:"numbers"},
+  {k:"넷",r:"net",e:"Four (Korean counter)",l:"A1",t:"numbers"},
+  {k:"다섯",r:"daseot",e:"Five (Korean counter)",l:"A1",t:"numbers"},
+  {k:"일",r:"il",e:"One (Sino-Korean)",l:"A1",t:"numbers"},
+  {k:"이",r:"i",e:"Two (Sino-Korean)",l:"A1",t:"numbers"},
+  {k:"삼",r:"sam",e:"Three (Sino-Korean)",l:"A1",t:"numbers"},
+  {k:"사",r:"sa",e:"Four (Sino-Korean)",l:"A1",t:"numbers"},
+  {k:"오",r:"o",e:"Five (Sino-Korean)",l:"A1",t:"numbers"},
+  {k:"십",r:"sip",e:"Ten",l:"A1",t:"numbers"},
+  {k:"백",r:"baek",e:"Hundred",l:"A1",t:"numbers"},
+  // Factory
+  {k:"공장",r:"gongjang",e:"Factory",l:"A1",t:"factory"},
+  {k:"기계",r:"gigye",e:"Machine",l:"A1",t:"factory"},
+  {k:"부품",r:"bupum",e:"Parts / components",l:"A2",t:"factory"},
+  {k:"조립",r:"jolib",e:"Assembly",l:"A2",t:"factory"},
+  {k:"검사",r:"geomsa",e:"Inspection / quality check",l:"A2",t:"factory"},
+  {k:"불량",r:"bullyang",e:"Defect / substandard",l:"A2",t:"factory"},
+  {k:"고장",r:"gojang",e:"Breakdown / malfunction",l:"A2",t:"factory"},
+  {k:"수리",r:"suri",e:"Repair",l:"A2",t:"factory"},
+  {k:"생산",r:"saengsan",e:"Production",l:"A2",t:"factory"},
+  {k:"작업",r:"jageop",e:"Work / operation / task",l:"A2",t:"factory"},
+  {k:"공정",r:"gongjong",e:"Process / production line",l:"B1",t:"factory"},
+  {k:"납기",r:"napgi",e:"Delivery deadline",l:"B1",t:"factory"},
+  {k:"품질",r:"pumjil",e:"Quality",l:"B1",t:"factory"},
+  {k:"불합격",r:"bulhapgyeok",e:"Fail / rejected product",l:"B1",t:"factory"},
+  {k:"합격",r:"hapgyeok",e:"Pass / approved product",l:"B1",t:"factory"},
+  {k:"라인",r:"rain",e:"Production line",l:"A2",t:"factory"},
+  {k:"교대",r:"gyodae",e:"Shift change",l:"A2",t:"factory"},
+  {k:"야근",r:"yageun",e:"Overtime / night shift",l:"A2",t:"factory"},
+  {k:"작업복",r:"jageopbok",e:"Work uniform",l:"A1",t:"factory"},
+  {k:"도구",r:"dogu",e:"Tool",l:"A1",t:"factory"},
+  // Safety
+  {k:"안전",r:"anjeon",e:"Safety",l:"A1",t:"safety"},
+  {k:"위험",r:"wiheom",e:"Danger",l:"A1",t:"safety"},
+  {k:"비상구",r:"bisanggu",e:"Emergency exit",l:"A1",t:"safety"},
+  {k:"소화기",r:"sohwagi",e:"Fire extinguisher",l:"A1",t:"safety"},
+  {k:"안전모",r:"anjeonmo",e:"Safety helmet / hard hat",l:"A1",t:"safety"},
+  {k:"장갑",r:"janggap",e:"Gloves",l:"A1",t:"safety"},
+  {k:"안전화",r:"anjeonhwa",e:"Safety shoes",l:"A1",t:"safety"},
+  {k:"보안경",r:"boangyeong",e:"Safety goggles",l:"A2",t:"safety"},
+  {k:"마스크",r:"maseukeu",e:"Mask",l:"A1",t:"safety"},
+  {k:"소화",r:"sohwa",e:"Fire suppression",l:"A2",t:"safety"},
+  {k:"대피",r:"daepi",e:"Evacuation",l:"A2",t:"safety"},
+  {k:"응급처치",r:"eunggeupcheonji",e:"First aid",l:"B1",t:"safety"},
+  {k:"사고",r:"sago",e:"Accident",l:"A2",t:"safety"},
+  {k:"부상",r:"busang",e:"Injury",l:"A2",t:"safety"},
+  // Daily
+  {k:"화장실",r:"hwajangsil",e:"Bathroom / restroom",l:"A1",t:"daily"},
+  {k:"점심",r:"jeomsim",e:"Lunch",l:"A1",t:"daily"},
+  {k:"식당",r:"sikdang",e:"Cafeteria / canteen",l:"A1",t:"daily"},
+  {k:"쉬는 시간",r:"swineun sigan",e:"Break time",l:"A1",t:"daily"},
+  {k:"퇴근",r:"toegeun",e:"End of work / clocking out",l:"A2",t:"daily"},
+  {k:"출근",r:"chulgeun",e:"Coming to work / clocking in",l:"A2",t:"daily"},
+  {k:"결근",r:"gyeolgeun",e:"Absence from work",l:"B1",t:"daily"},
+  {k:"지각",r:"jigak",e:"Being late",l:"A2",t:"daily"},
+  {k:"월급",r:"wolgeum",e:"Monthly salary",l:"B1",t:"hr"},
+  {k:"계약서",r:"gyeyakseo",e:"Contract",l:"B1",t:"hr"},
+  {k:"숙소",r:"sukso",e:"Accommodation / dormitory",l:"A2",t:"hr"},
+  {k:"이름",r:"ireum",e:"Name",l:"A1",t:"daily"},
+  {k:"나라",r:"nara",e:"Country",l:"A1",t:"daily"},
+  // Instructions
+  {k:"하세요",r:"haseyo",e:"Please do (polite command)",l:"A2",t:"instructions"},
+  {k:"하지 마세요",r:"haji maseyo",e:"Please don't do",l:"A2",t:"instructions"},
+  {k:"빨리",r:"ppalli",e:"Quickly / hurry",l:"A1",t:"instructions"},
+  {k:"천천히",r:"cheoncheonhi",e:"Slowly",l:"A1",t:"instructions"},
+  {k:"조심",r:"josim",e:"Be careful",l:"A1",t:"instructions"},
+  {k:"이쪽",r:"ijjok",e:"This way / over here",l:"A2",t:"instructions"},
+  {k:"저쪽",r:"jeojjok",e:"That way / over there",l:"A2",t:"instructions"},
+  {k:"멈추다",r:"meomchuda",e:"To stop",l:"A2",t:"instructions"},
+  {k:"시작하다",r:"sijakhada",e:"To start / begin",l:"A2",t:"instructions"},
+  {k:"확인하다",r:"hwagin-hada",e:"To check / confirm",l:"B1",t:"instructions"},
+  {k:"보고하다",r:"bogo-hada",e:"To report",l:"B1",t:"reporting"},
+  {k:"신청하다",r:"sinchonghada",e:"To apply / request",l:"B1",t:"hr"},
+  {k:"제출하다",r:"jechulhada",e:"To submit",l:"B1",t:"hr"},
+];
+
+const SURVIVAL_PHRASES=[
+  {cat:"🆘 Emergency", items:[
+    {k:"도와주세요!",r:"dowajuseyo!",e:"Help me!"},
+    {k:"위험해요!",r:"wiheomhaeyo!",e:"It's dangerous!"},
+    {k:"불이야!",r:"buriya!",e:"Fire!"},
+    {k:"사람이 다쳤어요",r:"sarami dachyeosseoyo",e:"Someone is injured"},
+    {k:"119 불러주세요",r:"ilsilgu bulleojuseyo",e:"Please call 119 (ambulance)"},
+    {k:"병원에 가야 해요",r:"byeongwone gaya haeyo",e:"I need to go to the hospital"},
+  ]},
+  {cat:"🏭 First Day", items:[
+    {k:"처음 뵙겠습니다. 잘 부탁드립니다",r:"cheoeum boepgesseumnida. jal butakdeurimnida",e:"Nice to meet you. Please take care of me (standard first day phrase)"},
+    {k:"어디서 일해요?",r:"eodiseo ilhaeyo?",e:"Where do I work?"},
+    {k:"제 담당은 무엇이에요?",r:"je damdangeun mueosieyo?",e:"What is my responsibility?"},
+    {k:"화장실이 어디예요?",r:"hwajangsiri eodiyeyo?",e:"Where is the bathroom?"},
+    {k:"식당이 어디예요?",r:"sikdangi eodiyeyo?",e:"Where is the cafeteria?"},
+    {k:"몇 시에 퇴근해요?",r:"myeot sie toegeunhaeyo?",e:"What time do we finish work?"},
+  ]},
+  {cat:"❓ Understanding", items:[
+    {k:"모르겠어요",r:"moreugesseoyo",e:"I don't understand"},
+    {k:"다시 말씀해 주세요",r:"dasi malsseum hae juseyo",e:"Please say that again"},
+    {k:"천천히 말씀해 주세요",r:"cheoncheonhi malsseum hae juseyo",e:"Please speak slowly"},
+    {k:"이게 무슨 뜻이에요?",r:"ige museun ttusieyo?",e:"What does this mean?"},
+    {k:"어떻게 해요?",r:"eotteoke haeyo?",e:"How do I do this?"},
+    {k:"써주실 수 있어요?",r:"sseojusil su isseoyo?",e:"Can you write it down?"},
+  ]},
+  {cat:"🔧 On the Job", items:[
+    {k:"이거 고장났어요",r:"igeo gojangnasseoyo",e:"This is broken"},
+    {k:"이거 어떻게 사용해요?",r:"igeo eotteoke sayonghaeyo?",e:"How do I use this?"},
+    {k:"다 했어요",r:"da haesseoyo",e:"I'm done / I finished"},
+    {k:"아직 하고 있어요",r:"ajik hago isseoyo",e:"I'm still working on it"},
+    {k:"도움이 필요해요",r:"doumi piryohaeyo",e:"I need help"},
+    {k:"이 부품이 없어요",r:"i bupumi eopseoyo",e:"This part is missing"},
+    {k:"불량품이에요",r:"bullyang pumieyo",e:"This is a defective product"},
+  ]},
+  {cat:"👔 HR / Admin", items:[
+    {k:"월급이 언제예요?",r:"wolgeumi eonjeyeyo?",e:"When is payday?"},
+    {k:"계약서를 봐도 돼요?",r:"gyeyakseoreul bwado dwaeyo?",e:"Can I see my contract?"},
+    {k:"내일 아파서 못 와요",r:"naeil apaseo mot wayo",e:"I'm sick, I can't come tomorrow"},
+    {k:"휴가를 쓰고 싶어요",r:"hyugareul sseugo sipeoyo",e:"I'd like to take a day off"},
+    {k:"숙소가 어디예요?",r:"sukso-ga eodiyeyo?",e:"Where is the dormitory?"},
+    {k:"통역이 필요해요",r:"tong-yogi piryohaeyo",e:"I need an interpreter"},
+  ]},
+];
+
+const LESSONS_DATA=[
+  {id:"hangeul-basics",title:"Hangeul Basics",sub:"Read the alphabet",level:"A1",topic:"reading",done:false,
+   words:VOCAB.filter(v=>v.t==="greetings").slice(0,5),
+   tip:"Hangeul is phonetic — once you know the letters, you can read everything!"},
+  {id:"greetings",title:"인사 — Greetings",sub:"Meet people properly",level:"A1",topic:"greetings",done:false,
+   words:VOCAB.filter(v=>v.t==="greetings"),
+   tip:"Always bow when greeting. Deeper bow = more respect. 15° for coworkers, 30° for supervisors."},
+  {id:"numbers",title:"숫자 — Numbers",sub:"Count & tell time",level:"A1",topic:"numbers",done:false,
+   words:VOCAB.filter(v=>v.t==="numbers"),
+   tip:"Korean has TWO number systems: native Korean (하나,둘,셋) for counting objects, Sino-Korean (일,이,삼) for dates & phone numbers."},
+  {id:"factory-basics",title:"공장 기초 — Factory Basics",sub:"Core factory vocabulary",level:"A1",topic:"factory",done:false,
+   words:VOCAB.filter(v=>v.t==="factory"&&v.l==="A1"),
+   tip:"These words appear on signs, instructions, and your supervisor's daily commands."},
+  {id:"safety",title:"안전 — Safety",sub:"Safety & emergencies",level:"A1",topic:"safety",done:false,
+   words:VOCAB.filter(v=>v.t==="safety"),
+   tip:"안전 제일! (Safety first!) Know ALL safety words — your life may depend on it."},
+  {id:"daily",title:"일상 — Daily Life",sub:"Break, meals, schedules",level:"A2",topic:"daily",done:false,
+   words:VOCAB.filter(v=>v.t==="daily"),
+   tip:"These phrases help you navigate daily factory life and build friendships with coworkers."},
+  {id:"factory-advanced",title:"공장 심화 — Advanced Factory",sub:"Production & quality",level:"A2",topic:"factory",done:false,
+   words:VOCAB.filter(v=>v.t==="factory"&&v.l==="A2"),
+   tip:"Quality control vocab is essential — supervisors will use these terms constantly."},
+  {id:"instructions",title:"지시 — Following Instructions",sub:"Understand commands",level:"A2",topic:"instructions",done:false,
+   words:VOCAB.filter(v=>v.t==="instructions"),
+   tip:"Korean commands use verb stem + 세요 (polite). Your supervisor will use these ALL day."},
+  {id:"reporting",title:"보고 — Reporting Problems",sub:"Tell supervisors issues",level:"B1",topic:"reporting",done:false,
+   words:VOCAB.filter(v=>v.t==="reporting"||v.t==="factory"&&v.l==="B1"),
+   tip:"Reporting problems promptly is valued in Korean factory culture. Don't stay silent."},
+  {id:"hr",title:"인사 — HR & Admin",sub:"Contracts, pay, leave",level:"B1",topic:"hr",done:false,
+   words:VOCAB.filter(v=>v.t==="hr"),
+   tip:"Know your rights. These words help you handle salary, contracts, and leave requests."},
+];
+
+const GRAMMAR_DATA=[
+  {name:"Politeness",content:[
+    {formula:"Verb stem + 습니다/ㅂ니다 — Formal polite",example:"합니다 (hamnida) — I do / 갑니다 (gamnida) — I go",meaning:"Use with supervisors, managers, formal situations. Most common in factory settings."},
+    {formula:"Verb stem + 아요/어요 — Informal polite",example:"해요 (haeyo) — I do / 가요 (gayo) — I go",meaning:"Use with coworkers of similar rank. Friendlier tone."},
+    {formula:"이에요/예요 — To be (noun)",example:"공장이에요 (gongjangieyo) — It's a factory",meaning:"Used to state what something is."},
+  ]},
+  {name:"Commands",content:[
+    {formula:"Verb stem + 세요 — Polite command / request",example:"하세요 (haseyo) — Please do / 보세요 (boseyo) — Please look",meaning:"Your supervisor uses this constantly. Respond with 네, 알겠습니다."},
+    {formula:"Verb stem + 지 마세요 — Polite prohibition",example:"만지지 마세요 — Please don't touch / 들어가지 마세요 — Don't enter",meaning:"Used on safety signs and by supervisors for restrictions."},
+    {formula:"Verb stem + (으)십시오 — Formal command",example:"주의하십시오 — Please be careful (sign)",meaning:"Seen on official notices and safety signs in the factory."},
+  ]},
+  {name:"Questions",content:[
+    {formula:"Statement + 이에요/예요? — Is it...?",example:"화장실이 여기예요? — Is the bathroom here?",meaning:"Rise intonation turns a statement into a yes/no question."},
+    {formula:"뭐 (mwo) — What",example:"이게 뭐예요? — What is this?",meaning:"Essential question word on the factory floor."},
+    {formula:"어디 (eodi) — Where / 언제 (eonje) — When / 어떻게 (eotteoke) — How",example:"화장실이 어디예요? — Where is the bathroom?",meaning:"Core question words for daily navigation."},
+  ]},
+  {name:"Negation",content:[
+    {formula:"안 + Verb — Simple negation",example:"안 해요 (an haeyo) — I don't do / I'm not doing",meaning:"Put 안 before the verb to negate it. Quick and simple."},
+    {formula:"못 + Verb — Can't do (inability)",example:"못 해요 (mot haeyo) — I can't do it",meaning:"Use when you are physically unable or don't know how."},
+    {formula:"Verb stem + 지 않아요 — Formal negation",example:"하지 않아요 — I don't do (more formal)",meaning:"More formal version; used in written reports."},
+  ]},
+  {name:"Time",content:[
+    {formula:"시 (si) = o'clock / 분 (bun) = minute",example:"세 시 삼십 분 — 3:30 / 여덟 시 — 8 o'clock",meaning:"Use Sino-Korean numbers for time (일,이,삼...) except the hour uses native Korean (하나→한, 둘→두...)."},
+    {formula:"오전/오후 (ojeon/ohu) — AM/PM",example:"오전 여덟 시 — 8 AM / 오후 다섯 시 — 5 PM",meaning:"Put before the time. Very important for shift times!"},
+    {formula:"어제/오늘/내일 — Yesterday/Today/Tomorrow",example:"내일 야근이에요 — Tomorrow is overtime",meaning:"Core time words every factory worker needs."},
+  ]},
+  {name:"Particles",content:[
+    {formula:"이/가 — Subject marker",example:"기계가 고장났어요 — The machine broke down",meaning:"Marks what the sentence is about. 이 after consonant, 가 after vowel."},
+    {formula:"을/를 — Object marker",example:"부품을 검사해요 — I inspect the parts",meaning:"Marks what receives the action. 을 after consonant, 를 after vowel."},
+    {formula:"에서 — Location of action",example:"공장에서 일해요 — I work at the factory",meaning:"Where something happens. Different from 에 (destination/location of being)."},
+  ]},
+];
+
+const SCENARIOS=[
+  {id:"first-day",title:"첫 출근 — First Day",desc:"Introduce yourself to your supervisor",icon:"🏭",
+   system:`You are a Korean factory supervisor named 김 팀장 (Kim Team Leader). It's a new foreign worker's first day. Speak naturally in Korean but provide English translation in [brackets]. Be welcoming but professional. If they make grammar mistakes, gently correct them. Start by greeting them.`,
+   hints:["처음 뵙겠습니다 잘 부탁드립니다","제 이름은 ___ 입니다","필리핀에서 왔어요","열심히 하겠습니다"]},
+  {id:"safety-briefing",title:"안전 교육 — Safety Briefing",desc:"Understand safety instructions",icon:"⛑️",
+   system:`You are a Korean factory safety officer giving a safety briefing to a new foreign worker. Explain safety rules in simple Korean with English translations in [brackets]. Cover PPE, emergency exits, and what to do in case of accident. Ask if they understand after each point.`,
+   hints:["네 알겠습니다","다시 말씀해 주세요","이게 무슨 뜻이에요?","안전모를 써야 해요"]},
+  {id:"machine-problem",title:"기계 문제 — Machine Problem",desc:"Report a machine breakdown",icon:"🔧",
+   system:`You are a Korean factory team leader. A foreign worker is coming to report a machine problem on the production line. Respond in Korean with [English] in brackets. Ask clarifying questions like what machine, what happened, when. Show concern and take action.`,
+   hints:["기계가 고장났어요","이상한 소리가 나요","멈췄어요","빨리 봐주세요"]},
+  {id:"lunch-break",title:"점심시간 — Lunch Break",desc:"Chat with coworkers at lunch",icon:"🍱",
+   system:`You are a friendly Korean factory coworker at lunch. Make small talk with the foreign worker in simple, casual Korean with [English] in brackets. Talk about food, how work is going, where they are from. Be warm and help them practice conversational Korean.`,
+   hints:["밥 맛있어요?","어디서 왔어요?","한국 음식 좋아해요?","힘들지 않아요?"]},
+  {id:"overtime",title:"야근 요청 — Overtime Request",desc:"Handle overtime & schedule",icon:"🌙",
+   system:`You are a Korean factory floor manager asking a foreign worker to do overtime tonight. Explain in Korean with [English] in brackets. Discuss hours, pay, and get their agreement. If they have issues, negotiate politely.`,
+   hints:["오늘 야근 할 수 있어요?","몇 시까지예요?","야근 수당이 있어요?","알겠습니다 할게요"]},
+  {id:"hr-office",title:"인사팀 — HR Office",desc:"Ask about pay & leave",icon:"📋",
+   system:`You are a Korean HR officer at a factory. A foreign worker has questions about their salary, leave days, or contract. Respond in Korean with [English] in brackets. Be helpful and formal. Answer questions about payday, vacation days, and sick leave procedures.`,
+   hints:["월급이 언제예요?","휴가를 쓰고 싶어요","계약서를 보고 싶어요","아파서 결근해야 해요"]},
+];
+
+const CULTURE_DATA=[
+  {icon:"🙇",title:"Bowing is essential",text:"Bow when greeting, thanking, or apologizing. 15° for coworkers, 30° for supervisors, 45° for seniors. A slight nod is fine for quick acknowledgments throughout the day."},
+  {icon:"👴",title:"Hierarchy (위계질서) is everything",text:"Korean workplaces are hierarchical. Always use formal language with seniors and supervisors. Never argue openly with a superior — discuss concerns privately. Your team leader (팀장) has significant authority."},
+  {icon:"🍺",title:"회식 (Hweshik) — Company dinner",text:"After-work team dinners are important for bonding. Attendance is often expected. Pour drinks for seniors, not yourself. Hold your glass with two hands when receiving a drink. These events build crucial workplace relationships."},
+  {icon:"⏰",title:"Punctuality & dedication",text:"Being on time is the minimum. Arriving 10-15 minutes early shows respect. Working hard and staying late (even without overtime pay) is seen positively. Leaving exactly on time may be frowned upon by some supervisors."},
+  {icon:"🤐",title:"간접 커뮤니케이션",text:"Koreans often communicate indirectly. 'It's a bit difficult' may mean 'No'. If a supervisor says 'think about it', they likely disagree. Learn to read between the lines and observe how Korean coworkers respond."},
+  {icon:"🎁",title:"Gift-giving culture",text:"Small gifts when returning from your home country are appreciated. On your first day, bringing snacks or small items to share (돌리다 — sharing food) is a great icebreaker with coworkers."},
+  {icon:"📱",title:"Kakao Talk",text:"Most Korean workplace communication happens via KakaoTalk. Your team will likely add you to a group chat. Respond promptly even outside work hours. Use polite language in group chats."},
+  {icon:"🍚",title:"Meal culture",text:"Koreans say 밥 먹었어요? (Have you eaten?) as a greeting. Eating together is important. Never refuse food from a senior without a good reason. 잘 먹겠습니다 (I will eat well) before meals, 잘 먹었습니다 after."},
+];
+
+const MISTAKES_DATA=[
+  {icon:"❌",title:"Using informal speech too soon",text:"Never use 반말 (banmal — informal speech) unless invited. Always use polite -요 ending or formal -습니다 ending until you know someone well."},
+  {icon:"❌",title:"One-handed giving/receiving",text:"Always use two hands (or your right hand supported by left) when giving or receiving items, business cards, or documents from seniors."},
+  {icon:"❌",title:"Calling seniors by first name",text:"Use 팀장님, 부장님, or their title. Calling a senior by their first name is very rude. Even peers use 선배님 (seonbaenim — senior) for those older or more experienced."},
+  {icon:"❌",title:"Ignoring sunbae-hoobae dynamic",text:"사수 (sasu) is your senior trainer/mentor. Respect them deeply. Your relationship with your 사수 will define your early months."},
+];
+
+const FACTORY_CULTURE=[
+  {icon:"🏃",title:"Show initiative (적극성)",text:"If you finish your task, immediately find something else to do. Standing idle is noticed. Ask '뭐 도와드릴까요?' (Can I help with something?)"},
+  {icon:"📋",title:"Daily morning meeting (조회/TBM)",text:"Most factories start with a morning briefing. Stand at attention, listen carefully, say 네 clearly when acknowledged. Learn the safety chant your team does."},
+  {icon:"🔍",title:"5S Culture (5S 운동)",text:"Korean factories strictly follow 5S: 정리 Sort, 정돈 Set in order, 청소 Shine, 청결 Standardize, 생활화 Sustain. Keep your workspace spotless — surprise inspections happen."},
+  {icon:"💪",title:"'빨리빨리' culture",text:"빨리빨리 (ppalli ppalli) means 'hurry hurry' and is a core Korean work value. Speed AND quality are expected. Don't work slowly even when not busy."},
+];
+
+const LISTENING_DATA=[
+  {title:"Morning briefing",script:[
+    {k:"오늘 목표 생산량은 500개입니다",r:"oneul mokpyo saengsannyangеun 500 gaeipnida",e:"Today's target production is 500 units",hide:true},
+    {k:"안전에 주의하면서 작업해 주세요",r:"anjeon-e juuihamyeonseo jageophae juseyo",e:"Please work carefully with attention to safety",hide:true},
+    {k:"불량이 나오면 즉시 보고하세요",r:"bullyangi naomyeon jeuksi bogohaseyo",e:"If a defect occurs, report it immediately",hide:false},
+  ]},
+  {title:"Safety announcement",script:[
+    {k:"비상구는 이쪽입니다",r:"bisangguneun ijjogimnida",e:"The emergency exit is this way",hide:true},
+    {k:"화재 시 즉시 대피하십시오",r:"hwajae si jeuksi daepihashipsio",e:"In case of fire, evacuate immediately",hide:true},
+    {k:"안전모를 반드시 착용하세요",r:"anjeonmoreul bandeusi chagyonghaseyo",e:"You must wear a safety helmet",hide:false},
+  ]},
+  {title:"Supervisor instruction",script:[
+    {k:"이 부품을 저쪽 박스에 넣으세요",r:"i bupumeul jeojjok bakseue neoeuseyo",e:"Put these parts in that box over there",hide:true},
+    {k:"다 넣으면 저한테 말해주세요",r:"da neoeuмyeon jeoхаntе malhaeJuseyo",e:"When you're done, let me know",hide:false},
+    {k:"천천히 해도 되니까 꼼꼼하게 해요",r:"cheoncheonhi haedo doenikka kkomkkomhage haeyo",e:"You can go slowly, but do it carefully",hide:false},
+  ]},
+];
+
+// ======================== STATE ========================
+let xp=180,streak=3,quizCount=12,wordsLearned=42;
+let qtype="ko-en",qIdx=0,qScore=0,qTotal=0,qWords=[];
+let currentScenario=null,rpHistory=[];
+
+// ======================== INIT ========================
+window.onload=function(){
+  renderHangeul();
+  renderSurvival();
+  renderLessons();
+  renderVocab();
+  renderGrammar();
+  initQuiz();
+  renderScenarios();
+  renderListening();
+  renderCulture();
+  renderTutorQuick();
+  renderProgress();
+  renderRoadmap();
+};
+
+function goto(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('pg-'+page).classList.add('active');
+  event.currentTarget.classList.add('active');
+  const titles={dashboard:'Dashboard',hangeul:'Learn Hangeul (한글)',survival:'Survival Phrases',
+    lessons:'Lessons',vocab:'Vocabulary Bank',grammar:'Grammar for Work',quiz:'Quiz Practice',
+    roleplay:'Work Roleplay Simulator',listening:'Listening & Reading',culture:'Culture & Etiquette',
+    tutor:'AI Korean Tutor',progress:'My Progress'};
+  document.getElementById('page-title').textContent=titles[page]||page;
+}
+
+function addXP(n){
+  xp+=n;
+  document.getElementById('s-xp').textContent=xp;
+  document.getElementById('p-xp').textContent=xp;
+  const pct=Math.min(100,(xp%1000)/1000*100);
+  document.getElementById('sb-xp').style.width=pct+'%';
+  document.getElementById('sb-xpval').textContent=xp+' / 1000 XP';
+  const lvl=xp<200?'A1':xp<500?'A2':'B1';
+  document.getElementById('sb-lvl').textContent=lvl;
+  document.getElementById('level-show').textContent='Level '+lvl;
+}
+
+// ======================== HANGEUL ========================
+const VOWELS=[
+  {k:"ㅏ",r:"a",e:"ah"},  {k:"ㅑ",r:"ya",e:"ya"},  {k:"ㅓ",r:"eo",e:"uh"},
+  {k:"ㅕ",r:"yeo",e:"yuh"},{k:"ㅗ",r:"o",e:"oh"},  {k:"ㅛ",r:"yo",e:"yoh"},
+  {k:"ㅜ",r:"u",e:"oo"},  {k:"ㅠ",r:"yu",e:"yoo"}, {k:"ㅡ",r:"eu",e:"eu"},
+  {k:"ㅣ",r:"i",e:"ee"},
+];
+const CONSONANTS=[
+  {k:"ㄱ",r:"g/k",e:"g"}, {k:"ㄴ",r:"n",e:"n"},  {k:"ㄷ",r:"d/t",e:"d"},
+  {k:"ㄹ",r:"r/l",e:"r"}, {k:"ㅁ",r:"m",e:"m"},  {k:"ㅂ",r:"b/p",e:"b"},
+  {k:"ㅅ",r:"s",e:"s"},  {k:"ㅇ",r:"ng/-",e:"silent/ng"},{k:"ㅈ",r:"j",e:"j"},
+  {k:"ㅊ",r:"ch",e:"ch"},{k:"ㅋ",r:"k",e:"k"}, {k:"ㅌ",r:"t",e:"t"},
+  {k:"ㅍ",r:"p",e:"p"},  {k:"ㅎ",r:"h",e:"h"},
+];
+const FACTORY_SIGNS=[
+  {k:"위험",e:"DANGER"},{k:"출입금지",e:"NO ENTRY"},{k:"안전모 착용",e:"WEAR HELMET"},
+  {k:"비상구",e:"EMERGENCY EXIT"},{k:"소화기",e:"FIRE EXTINGUISHER"},{k:"금연",e:"NO SMOKING"},
+  {k:"계단",e:"STAIRS"},{k:"화장실",e:"RESTROOM"},{k:"식당",e:"CAFETERIA"},{k:"사무실",e:"OFFICE"},
+];
+
+function renderHangeul(){
+  document.getElementById('vowel-grid').innerHTML=VOWELS.map(v=>`
+    <div class="hangeul-cell" onclick="speakKorean('${v.k}')">
+      <div class="big">${v.k}</div>
+      <div class="small">${v.r}</div>
+      <div class="eng">${v.e}</div>
+    </div>`).join('');
+  document.getElementById('consonant-grid').innerHTML=CONSONANTS.map(c=>`
+    <div class="hangeul-cell" onclick="speakKorean('${c.k}')">
+      <div class="big">${c.k}</div>
+      <div class="small">${c.r}</div>
+      <div class="eng">${c.e}</div>
+    </div>`).join('');
+  const half=Math.ceil(FACTORY_SIGNS.length/2);
+  document.getElementById('factory-signs').innerHTML=FACTORY_SIGNS.slice(0,half).map(s=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gray-light);border-radius:8px">
+      <span style="font-size:20px;font-weight:400;min-width:90px">${s.k}</span>
+      <span style="font-size:12px;color:var(--text3);font-weight:600;letter-spacing:.5px">${s.e}</span>
+    </div>`).join('');
+  document.getElementById('factory-signs2').innerHTML=FACTORY_SIGNS.slice(half).map(s=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--gray-light);border-radius:8px">
+      <span style="font-size:20px;font-weight:400;min-width:90px">${s.k}</span>
+      <span style="font-size:12px;color:var(--text3);font-weight:600;letter-spacing:.5px">${s.e}</span>
+    </div>`).join('');
+}
+
+// ======================== SURVIVAL ========================
+function renderSurvival(){
+  document.getElementById('survival-content').innerHTML=SURVIVAL_PHRASES.map(group=>`
+    <div class="phrase-category">
+      <h3>${group.cat}</h3>
+      ${group.items.map(p=>`
+        <div class="phrase-row">
+          <span class="phrase-kr" onclick="speakKorean('${p.k}')" style="cursor:pointer">${p.k}</span>
+          <span class="phrase-rom">${p.r}</span>
+          <span class="phrase-en">${p.e}</span>
+          <button class="play-btn" onclick="speakKorean('${p.k}')">🔊</button>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+// ======================== LESSONS ========================
+function renderLessons(){
+  document.getElementById('lesson-grid').innerHTML=LESSONS_DATA.map(l=>`
+    <div class="lesson-card" onclick="openLesson('${l.id}')">
+      <span class="level-tag tag-${l.level.toLowerCase()}">${l.level}</span>
+      <h3>${l.title}</h3>
+      <p>${l.sub}</p>
+      <div class="progress-dot">${Array(Math.min(l.words.length,5)).fill(0).map((_,i)=>`<div class="dot${l.done&&i<3?' done':''}"></div>`).join('')}</div>
+    </div>`).join('');
+}
+
+function openLesson(id){
+  const l=LESSONS_DATA.find(x=>x.id===id);
+  if(!l)return;
+  document.getElementById('active-lesson').innerHTML=`
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div class="card-title" style="margin:0">${l.title} <span class="badge-pill tag-${l.level.toLowerCase()}">${l.level}</span></div>
+        <button class="btn btn-primary btn-sm" onclick="practiceLesson('${id}')">Practice Quiz →</button>
+      </div>
+      <div class="tip-box" style="margin-bottom:14px"><span class="icon">💡</span><div>${l.tip}</div></div>
+      <table><thead><tr><th>Korean</th><th>Romanized</th><th>English</th><th></th></tr></thead>
+      <tbody>${l.words.map(w=>`
+        <tr>
+          <td><span class="hangul" onclick="speakKorean('${w.k}')" style="cursor:pointer">${w.k}</span></td>
+          <td><span class="roman">${w.r}</span></td>
+          <td>${w.e}</td>
+          <td><button class="play-btn" onclick="speakKorean('${w.k}')">🔊</button></td>
+        </tr>`).join('')}
+      </tbody></table>
+    </div>`;
+  document.getElementById('active-lesson').scrollIntoView({behavior:'smooth'});
+  addXP(10);
+}
+
+function practiceLesson(id){
+  const l=LESSONS_DATA.find(x=>x.id===id);
+  qWords=l.words;qIdx=0;qScore=0;qTotal=0;
+  goto('quiz');document.querySelector('[onclick="goto(\'quiz\')"]').classList.add('active');
+  renderQuiz();
+}
+
+// ======================== VOCAB ========================
+function renderVocab(){filterV();}
+function filterV(){
+  const lf=document.getElementById('vf-level').value;
+  const tf=document.getElementById('vf-topic').value;
+  const rows=VOCAB.filter(v=>(!lf||v.l===lf)&&(!tf||v.t===tf));
+  document.getElementById('vocab-tbody').innerHTML=rows.map(v=>`
+    <tr>
+      <td><span class="hangul" onclick="speakKorean('${v.k}')" style="cursor:pointer">${v.k}</span></td>
+      <td><span class="roman">${v.r}</span></td>
+      <td>${v.e}</td>
+      <td><span class="badge-pill tag-${v.l.toLowerCase()}">${v.l}</span></td>
+      <td style="font-size:12px;color:var(--text3)">${v.t}</td>
+    </tr>`).join('');
+}
+
+// ======================== GRAMMAR ========================
+function renderGrammar(){
+  document.getElementById('grammar-content').innerHTML=GRAMMAR_DATA.map((g,i)=>`
+    <div class="grammar-section ${i===0?'active':''}" id="gs-${i}">
+      ${g.content.map(p=>`
+        <div class="pattern-box">
+          <div class="formula">${p.formula}</div>
+          <div class="example">${p.example}</div>
+          <div class="meaning">${p.meaning}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+function gTab(i){
+  document.querySelectorAll('.gtab').forEach((b,j)=>b.classList.toggle('active',j===i));
+  document.querySelectorAll('.grammar-section').forEach((s,j)=>s.classList.toggle('active',j===i));
+}
+
+// ======================== QUIZ ========================
+function setQtype(t,btn){
+  qtype=t;
+  document.querySelectorAll('.qtype-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  qIdx=0;qScore=0;qTotal=0;
+  if(!qWords.length)qWords=[...VOCAB].sort(()=>Math.random()-.5).slice(0,15);
+  renderQuiz();
+}
+
+function initQuiz(){
+  qWords=[...VOCAB].sort(()=>Math.random()-.5).slice(0,15);
+  renderQuiz();
+}
+
+function renderQuiz(){
+  if(qIdx>=qWords.length){
+    document.getElementById('quiz-zone').innerHTML=`
+      <div style="text-align:center;padding:3rem 0">
+        <div style="font-size:48px;margin-bottom:12px">${qScore>=qWords.length*.8?'🎉':'💪'}</div>
+        <div style="font-size:22px;font-weight:500;margin-bottom:6px">Quiz Complete!</div>
+        <div style="font-size:16px;color:var(--text2);margin-bottom:20px">Score: ${qScore} / ${qTotal}</div>
+        <button class="btn btn-primary" onclick="initQuiz()">Try Again →</button>
+      </div>`;
+    addXP(qScore*5);quizCount++;document.getElementById('p-quizzes').textContent=quizCount;
+    return;
+  }
+  const w=qWords[qIdx];
+  const wrongs=VOCAB.filter(v=>v.k!==w.k).sort(()=>Math.random()-.5).slice(0,3);
+  const opts=[w,...wrongs].sort(()=>Math.random()-.5);
+  let prompt='',choices='';
+
+  if(qtype==='ko-en'){
+    prompt=`<div class="quiz-word" onclick="speakKorean('${w.k}')" style="cursor:pointer">${w.k}</div>
+            <div class="quiz-rom">${w.r} 🔊</div>
+            <div class="quiz-hint">What does this mean?</div>`;
+    choices=opts.map(o=>`<button class="choice-btn" onclick="checkQ('${o.e.replace(/'/g,"\\'")}','${w.e.replace(/'/g,"\\'")}')">${o.e}</button>`).join('');
+  }else if(qtype==='en-ko'){
+    prompt=`<div class="quiz-word" style="font-size:28px;padding-top:2rem">${w.e}</div>
+            <div class="quiz-hint">Which Korean is correct?</div>`;
+    choices=opts.map(o=>`<button class="choice-btn" onclick="checkQ('${o.k}','${w.k}')" style="font-size:18px">${o.k}</button>`).join('');
+  }else if(qtype==='listen'){
+    prompt=`<div class="quiz-word" style="font-size:24px;padding-top:2rem">${w.r}</div>
+            <div class="quiz-hint">Which Korean spelling matches this pronunciation?</div>`;
+    choices=opts.map(o=>`<button class="choice-btn" onclick="checkQ('${o.k}','${w.k}')" style="font-size:18px">${o.k}</button>`).join('');
+  }else{
+    const sentence=`___ (${w.r}) — ${w.e}`;
+    prompt=`<div class="quiz-word" style="font-size:22px;padding-top:2rem">${sentence}</div>
+            <div class="quiz-hint">Choose the correct Korean word</div>`;
+    choices=opts.map(o=>`<button class="choice-btn" onclick="checkQ('${o.k}','${w.k}')" style="font-size:18px">${o.k}</button>`).join('');
+  }
+
+  document.getElementById('quiz-zone').innerHTML=`
+    <div style="font-size:13px;color:var(--text3);text-align:center;margin-bottom:4px">${qIdx+1} / ${qWords.length} · Score: ${qScore}/${qTotal}</div>
+    ${prompt}
+    <div class="choices">${choices}</div>
+    <div id="qfb" class="quiz-feedback"></div>
+    <button id="qnext" onclick="nextQ()" class="btn btn-primary" style="margin-top:14px;display:none">Next →</button>`;
+}
+
+function checkQ(ans,correct){
+  document.querySelectorAll('.choice-btn').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===correct)b.classList.add('correct');
+    else if(b.textContent===ans&&ans!==correct)b.classList.add('wrong');
+  });
+  qTotal++;
+  const fb=document.getElementById('qfb');
+  if(ans===correct){qScore++;fb.className='quiz-feedback fb-good';fb.textContent='✓ 잘했어요! Correct!';}
+  else{fb.className='quiz-feedback fb-bad';fb.textContent=`✗ Answer: ${correct}`;}
+  fb.style.display='block';
+  document.getElementById('qnext').style.display='inline-flex';
+  document.getElementById('quiz-zone').querySelector('.quiz-word').onclick=()=>speakKorean(qWords[qIdx].k);
+}
+function nextQ(){qIdx++;renderQuiz();}
+
+// ======================== ROLEPLAY ========================
+function renderScenarios(){
+  document.getElementById('scenario-btns').innerHTML=SCENARIOS.map(s=>`
+    <div class="scenario-btn" onclick="startScenario('${s.id}')" id="sb-${s.id}">
+      <h4>${s.icon} ${s.title}</h4>
+      <p>${s.desc}</p>
+    </div>`).join('');
+}
+
+function startScenario(id){
+  currentScenario=SCENARIOS.find(s=>s.id===id);
+  rpHistory=[];
+  document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sb-'+id).classList.add('active');
+  document.getElementById('roleplay-arena').style.display='block';
+  document.getElementById('scenario-title').textContent=currentScenario.icon+' '+currentScenario.title+' — '+currentScenario.desc;
+  document.getElementById('hint-chips').innerHTML=currentScenario.hints.map(h=>`
+    <span class="hint-chip" onclick="useHint('${h}')">${h}</span>`).join('');
+  document.getElementById('rp-log').innerHTML=`<div class="chat-msg system">Scenario started! Respond in Korean or English. Click hint chips for help.</div>`;
+  document.getElementById('roleplay-arena').scrollIntoView({behavior:'smooth'});
+  rpFirstMessage();
+}
+
+async function rpFirstMessage(){
+  const log=document.getElementById('rp-log');
+  log.innerHTML+=`<div class="chat-msg ai"><span class="loading-dots">Thinking</span></div>`;
+  log.scrollTop=log.scrollHeight;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,
+        system:currentScenario.system+' Always end with a question or prompt for the user to respond.',
+        messages:[{role:'user',content:'Start the scenario. Greet me.'}]})
+    });
+    const d=await res.json();
+    log.querySelector('.loading-dots').parentElement.outerHTML=`<div class="chat-msg ai">${(d.content?.[0]?.text||'').replace(/\n/g,'<br>')}</div>`;
+    rpHistory.push({role:'assistant',content:d.content?.[0]?.text||''});
+  }catch(e){
+    log.querySelector('.loading-dots').parentElement.outerHTML=`<div class="chat-msg ai">안녕하세요! Let's start the scenario. How can I help you?</div>`;
+  }
+  log.scrollTop=log.scrollHeight;
+}
+
+async function sendRP(){
+  const inp=document.getElementById('rp-input');
+  const msg=inp.value.trim(); if(!msg)return;
+  inp.value='';
+  const log=document.getElementById('rp-log');
+  log.innerHTML+=`<div class="chat-msg user">${msg}</div>`;
+  rpHistory.push({role:'user',content:msg});
+  log.innerHTML+=`<div class="chat-msg ai"><span class="loading-dots">Typing</span></div>`;
+  log.scrollTop=log.scrollHeight;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,
+        system:currentScenario.system+' After each exchange, optionally add a quick grammar note if they made a mistake, marked with 📝.',
+        messages:rpHistory})
+    });
+    const d=await res.json();
+    const reply=d.content?.[0]?.text||'';
+    rpHistory.push({role:'assistant',content:reply});
+    log.querySelector('.loading-dots').parentElement.outerHTML=`<div class="chat-msg ai">${reply.replace(/\n/g,'<br>')}</div>`;
+  }catch(e){
+    log.querySelector('.loading-dots').parentElement.outerHTML=`<div class="chat-msg ai">Connection error. Try again.</div>`;
+  }
+  log.scrollTop=log.scrollHeight;
+  addXP(5);wordsLearned=Math.min(wordsLearned+1,VOCAB.length);
+  document.getElementById('s-words').textContent=wordsLearned;
+}
+
+function useHint(h){document.getElementById('rp-input').value=h;}
+function resetRP(){document.getElementById('roleplay-arena').style.display='none';document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'));}
+async function rpHint(){
+  const log=document.getElementById('rp-log');
+  const lastAI=rpHistory.filter(m=>m.role==='assistant').slice(-1)[0];
+  if(!lastAI)return;
+  log.innerHTML+=`<div class="chat-msg system">💡 Getting hint...</div>`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,
+        messages:[{role:'user',content:`I need a hint for how to respond to this in Korean: "${lastAI.content}". Give me 2-3 useful Korean phrases with romanization and meaning. Be brief.`}]})
+    });
+    const d=await res.json();
+    log.querySelector('.chat-msg.system:last-child').outerHTML=`<div class="chat-msg system">💡 ${(d.content?.[0]?.text||'').replace(/\n/g,' | ')}</div>`;
+  }catch(e){log.querySelector('.chat-msg.system:last-child').remove();}
+  log.scrollTop=log.scrollHeight;
+}
+
+// ======================== LISTENING ========================
+function renderListening(){
+  document.getElementById('listening-content').innerHTML=LISTENING_DATA.map((item,i)=>`
+    <div class="listen-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <div class="card-title" style="margin:0">${item.title}</div>
+        <button class="btn btn-outline btn-sm" onclick="readAll(${i})">🔊 Listen all</button>
+      </div>
+      <div class="audio-script">${item.script.map((s,j)=>`
+        <div style="margin-bottom:8px">
+          <span ${s.hide?`class="hidden-word" onclick="revealWord(this,'${s.k.replace(/'/g,"\\'")}')"`:''}
+            style="font-size:17px">${s.hide?'████████':s.k}</span>
+          <span style="font-size:13px;color:var(--text3);margin-left:8px">${s.r}</span><br>
+          <span style="font-size:13px;color:var(--text2)">${s.e}</span>
+        </div>`).join('<hr style="border:none;border-top:1px solid #F0EEE9;margin:8px 0">')}
+      </div>
+    </div>`).join('');
+}
+
+function revealWord(el,word){el.textContent=word;el.classList.add('revealed');speakKorean(word);addXP(2);}
+function readAll(i){LISTENING_DATA[i].script.forEach(s=>setTimeout(()=>speakKorean(s.k),500));}
+
+// ======================== CULTURE ========================
+function renderCulture(){
+  document.getElementById('culture-list').innerHTML=CULTURE_DATA.map(c=>`
+    <div class="culture-item">
+      <div class="culture-icon">${c.icon}</div>
+      <div class="culture-text"><h4>${c.title}</h4><p>${c.text}</p></div>
+    </div>`).join('');
+  document.getElementById('mistakes-list').innerHTML=MISTAKES_DATA.map(m=>`
+    <div class="culture-item">
+      <div class="culture-icon">${m.icon}</div>
+      <div class="culture-text"><h4>${m.title}</h4><p>${m.text}</p></div>
+    </div>`).join('');
+  document.getElementById('factory-culture').innerHTML=FACTORY_CULTURE.map(f=>`
+    <div class="culture-item">
+      <div class="culture-icon">${f.icon}</div>
+      <div class="culture-text"><h4>${f.title}</h4><p>${f.text}</p></div>
+    </div>`).join('');
+}
+
+// ======================== AI TUTOR ========================
+const TUTOR_QUICK=["How do I say I'm late?","Teach me to count in Korean","What is 사수?","How to refuse overtime politely?","Factory safety phrases","How do I address my supervisor?","What does 빨리빨리 mean?","How to say I'm sick?"];
+
+function renderTutorQuick(){
+  document.getElementById('tutor-quick').innerHTML=TUTOR_QUICK.map(q=>`
+    <span class="hint-chip" onclick="tutorAsk('${q}')">${q}</span>`).join('');
+}
+
+function tutorAsk(q){document.getElementById('tutor-input').value=q;sendTutor();}
+
+async function sendTutor(){
+  const inp=document.getElementById('tutor-input');
+  const msg=inp.value.trim(); if(!msg)return;
+  inp.value='';
+  const log=document.getElementById('tutor-log');
+  log.innerHTML+=`<div class="chat-msg user">${msg}</div>`;
+  log.innerHTML+=`<div class="chat-msg ai"><span class="loading-dots">Thinking</span></div>`;
+  log.scrollTop=log.scrollHeight;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,
+        system:`You are an expert Korean language tutor specializing in helping Filipino workers succeed in Korean factories. 
+You teach practical, workplace-relevant Korean for factory work in Korea.
+Format: Always include Korean (한글), romanization, and English translation.
+Tone: Warm, encouraging, practical. Like a supportive 선배 (seonbae/senior).
+Focus: Factory vocabulary, workplace culture, survival phrases, and grammar needed for B1 level.
+Tips: Include pronunciation tips and cultural context when relevant.
+Length: Concise but complete — 4-10 lines max unless more detail is requested.`,
+        messages:[{role:'user',content:msg}]})
+    });
+    const d=await res.json();
+    log.querySelector('.loading-dots').parentElement.outerHTML=`<div class="chat-msg ai">${(d.content?.[0]?.text||'').replace(/\n/g,'<br>')}</div>`;
+  }catch(e){
+    log.querySelector('.loading-dots').parentElement.outerHTML=`<div class="chat-msg ai">Connection error. Please try again.</div>`;
+  }
+  log.scrollTop=log.scrollHeight;
+  addXP(3);
+}
+
+// ======================== PROGRESS ========================
+function renderProgress(){
+  document.getElementById('p-xp').textContent=xp;
+  document.getElementById('p-streak').textContent=streak;
+  document.getElementById('p-quizzes').textContent=quizCount;
+  const checks=[
+    {label:"Learn Hangeul (읽기 가능)",done:true},
+    {label:"50+ vocabulary words",done:false},
+    {label:"All survival phrases memorized",done:false},
+    {label:"Complete all A1 lessons",done:false},
+    {label:"Complete all A2 lessons",done:false},
+    {label:"Complete safety vocabulary lesson",done:true},
+    {label:"Pass 5 quiz rounds (80%+)",done:false},
+    {label:"Complete 3 roleplay scenarios",done:false},
+    {label:"Read factory signs (Hangeul)",done:true},
+    {label:"Complete all B1 lessons",done:false},
+    {label:"Pass B1 assessment quiz",done:false},
+    {label:"Complete HR & contracts lesson",done:false},
+  ];
+  document.getElementById('checklist').innerHTML=checks.map(c=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F0EEE9">
+      <span style="font-size:18px">${c.done?'✅':'⬜'}</span>
+      <span style="font-size:14px;color:${c.done?'var(--teal)':'var(--text2)'}">${c.label}</span>
+    </div>`).join('');
+  document.getElementById('progress-detail').innerHTML=`
+    <div class="card-title">Level Breakdown</div>
+    ${[{l:'A1',xpNeed:200,desc:'Survival + Basics'},{l:'A2',xpNeed:500,desc:'Factory + Daily'},{l:'B1',xpNeed:1000,desc:'Work Proficiency'}].map(m=>{
+      const pct=Math.min(100,Math.max(0,(xp-({A1:0,A2:200,B1:500}[m.l]||0))/(m.xpNeed-({A1:0,A2:200,B1:500}[m.l]||0))*100));
+      return`<div style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px">
+          <strong>${m.l} — ${m.desc}</strong>
+          <span style="color:var(--text3)">${Math.round(pct)}%</span>
+        </div>
+        <div style="height:8px;background:#F0EEE9;border-radius:99px;overflow:hidden">
+          <div style="height:100%;width:${pct}%;background:${pct>=100?'var(--teal)':'#5DCAA5'};border-radius:99px;transition:width .5s"></div>
+        </div>`;
+    }).join('')}`;
+}
+
+function renderRoadmap(){
+  document.getElementById('roadmap-bars').innerHTML=[
+    {l:'A1',title:'Survival Korean',desc:'Greetings, numbers, basic needs, Hangeul',start:0,end:200},
+    {l:'A2',title:'Factory Basics',desc:'Tools, machines, safety, daily chat, schedules',start:200,end:500},
+    {l:'B1',title:'Work Proficiency',desc:'Instructions, reporting, HR, meetings',start:500,end:1000},
+  ].map(m=>{
+    const pct=Math.min(100,Math.max(0,(xp-m.start)/(m.end-m.start)*100));
+    return`<div style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+        <span><strong>${m.l}</strong> · ${m.title}</span>
+        <span style="color:var(--text3);font-size:12px">${m.desc}</span>
+      </div>
+      <div style="height:7px;background:#F0EEE9;border-radius:99px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:${pct>=100?'#0B7A5E':'#5DCAA5'};border-radius:99px"></div>
+      </div>
+      <p style="font-size:11px;color:var(--text3);margin-top:3px">${pct>=100?'✓ Complete':Math.round(pct)+'% · '+(m.end-Math.min(xp,m.end))+' XP remaining'}</p>
+    </div>`;
+  }).join('');
+}
+
+// ======================== TTS ========================
+function speakKorean(text){
+  if(!window.speechSynthesis)return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang='ko-KR';u.rate=0.85;u.pitch=1;
+  const voices=window.speechSynthesis.getVoices();
+  const kr=voices.find(v=>v.lang==='ko-KR'||v.lang==='ko');
+  if(kr)u.voice=kr;
+  window.speechSynthesis.speak(u);
+}
+window.speechSynthesis&&window.speechSynthesis.onvoiceschanged!==undefined&&(window.speechSynthesis.onvoiceschanged=()=>{});
+</script>
+</body>
+</html>
